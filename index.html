@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMI savings model (public rates) for BillCut</title>
+<meta name="description" content="Compare a credit card balance left revolving at card interest with a lower-rate EMI plan: total interest both ways, GST and fees, the savings, and three break-even points. Prefilled with public Indian bank rates; illustrative modelling, not BillCut data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ffffff; --ink:#16151a; --ink-2:#55535c; --rule:#dcdae0; --soft:#f4f3f6; --grid:#ecebef;
+  --card:#b3321d; --card2:#e9b8ad; --emi:#1f6f5c; --emi2:#b5d6cb; --min:#a16207;
+  --acc:#1f6f5c; --neg:#b3321d; --warn:#a16207;
+  --sans:"Instrument Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:68rem;margin:0 auto;padding:2.5rem 1rem 4rem}
+h1{font-size:1.8rem;font-weight:600;line-height:1.2;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:1.1rem;font-weight:600;margin:2.2rem 0 .3rem;padding-top:1rem;border-top:1.5px solid var(--ink)}
+h3{font-size:.95rem;font-weight:600;margin:0}
+p{margin:.6rem 0 0;max-width:50rem}
+.meta{color:var(--ink-2);font-size:.9rem;margin-top:.4rem}
+.lbl{display:inline-block;margin-top:.9rem;font-family:var(--mono);font-size:.74rem;border:1.5px solid var(--neg);color:var(--neg);border-radius:3px;padding:.15rem .45rem}
+.problem{font-size:1.05rem;margin-top:1rem}
+.cap{font-size:.8rem;color:var(--ink-2)}
+a{color:var(--ink);text-underline-offset:3px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.ctl{margin-top:1.3rem;border:1.5px solid var(--ink);border-radius:8px;padding:.9rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}
+.f{min-width:0}
+.f .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.f label{font-size:.8rem;color:var(--ink-2)}
+.f output{font-family:var(--mono);font-size:.95rem;font-weight:500;font-variant-numeric:tabular-nums}
+.f input[type=range]{width:100%;margin:.3rem 0 0;accent-color:var(--ink)}
+.f select{display:block;width:100%;margin-top:.25rem;border:1px solid var(--rule);border-radius:5px;padding:.35rem .4rem;background:var(--paper);font-size:.88rem;color:var(--ink)}
+.f .src{font-size:.72rem;color:var(--ink-2);margin-top:.2rem}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+.chips button{border:1.5px solid var(--rule);background:var(--paper);border-radius:999px;padding:.12rem .65rem;font-size:.8rem;cursor:pointer}
+.chips button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.tog{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.84rem;grid-column:1/-1;border-top:1px solid var(--grid);padding-top:.6rem}
+.tog label{display:inline-flex;gap:.35rem;align-items:center;cursor:pointer}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin-top:1rem}
+.kpi{border:1px solid var(--rule);border-radius:8px;padding:.65rem .8rem;min-width:0}
+.kpi span{display:block;font-size:.76rem;color:var(--ink-2)}
+.kpi b{display:block;font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:.15rem}
+.kpi small{display:block;font-size:.76rem;color:var(--ink-2);margin-top:.1rem}
+.kpi.card b{color:var(--card)} .kpi.emi b{color:var(--emi)}
+.kpi.save{background:var(--ink);border-color:var(--ink);color:#fff} .kpi.save span,.kpi.save small{color:#d8d6dc}
+.kpi.save.neg{background:var(--card)}
+
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:1rem;margin-top:1rem;align-items:start}
+.panel{border:1px solid var(--rule);border-radius:8px;padding:.8rem .9rem;min-width:0}
+svg{display:block;width:100%;height:auto;margin-top:.5rem}
+svg text{font-family:var(--sans);font-size:11px;fill:var(--ink-2)}
+svg .dk{fill:var(--ink)}
+.be{list-style:none;margin:.4rem 0 0;padding:0}
+.be li{padding:.55rem 0;border-top:1px solid var(--rule)}
+.be li:first-child{border-top:0}
+.be b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.be span{display:block;font-size:.8rem;color:var(--ink-2)}
+.takeaway{margin-top:1.2rem;padding:.9rem 1.1rem;background:var(--soft);border-left:3px solid var(--ink);max-width:none}
+table.u{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+.u th,.u td{padding:.32rem .6rem .32rem 0;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.u th{font-weight:600;font-size:.72rem;color:var(--ink-2);border-bottom:1px solid var(--ink);white-space:normal;vertical-align:bottom}
+.u th:first-child,.u td:first-child{text-align:left}
+.u tr.hi td{background:#eef5f2;font-weight:600}
+.u td.l{text-align:left;white-space:normal}
+.tw{overflow-x:auto}
+.dl{margin-top:.6rem;border:1.5px solid var(--ink);background:var(--paper);border-radius:5px;padding:.3rem .8rem;font-size:.84rem;cursor:pointer}
+details.more{border-top:1px solid var(--rule);max-width:58rem}
+details.more:last-of-type{border-bottom:1px solid var(--rule)}
+details.more summary{cursor:pointer;font-weight:600;padding:.7rem 0}
+details.more>div{padding:0 0 1rem;font-size:.9rem}
+ul.plain{padding-left:1.1rem;margin:.4rem 0 0} ul.plain li{margin-top:.35rem}
+pre.code{background:var(--soft);border-radius:5px;padding:.8rem 1rem;font:.76rem/1.6 var(--mono);overflow-x:auto;margin:.5rem 0 0}
+.first{margin-top:2rem}
+footer{margin-top:2.5rem;color:var(--ink-2);font-size:.84rem}
+footer p{max-width:none}
+@media (max-width:56rem){.two{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:34rem){h1{font-size:1.45rem}.ctl{grid-template-columns:1fr}.kpi b{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>EMI savings model (public rates) for BillCut</h1>
+<p class="meta">Jai Wadhwa · Analytics role application · December 2026</p>
+<span class="lbl">PUBLIC RATES, ILLUSTRATIVE · rates from bank websites, checked 2 Dec 2026 · not BillCut data or BillCut's rates · not financial advice</span>
+
+<p class="problem">An Indian credit card balance left unpaid is charged about 40–45% a year, plus 18% GST on the interest. Moving it to an EMI plan at 10–25% cuts that cost, but the plan adds a processing fee and runs for a fixed term. This model shows what you pay each way for a given balance and tenure, and the break-even points where the EMI plan stops being worth it.</p>
+
+<div class="ctl">
+  <div class="f">
+    <div class="top"><label for="bal">Card balance</label><output id="balO"></output></div>
+    <input type="range" id="bal" min="10000" max="500000" step="5000" value="150000">
+    <div class="src">Illustrative balance. Drag to test your own.</div>
+  </div>
+  <div class="f">
+    <div class="top"><label for="ten">EMI tenure</label><output id="tenO"></output></div>
+    <input type="range" id="ten" min="0" max="5" step="1" value="2">
+    <div class="src">6, 9, 12, 18, 24 or 36 months</div>
+  </div>
+  <div class="f">
+    <div class="top"><label for="apr">Card interest (APR)</label><output id="aprO"></output></div>
+    <input type="range" id="apr" min="18" max="48" step="0.1" value="45">
+    <div class="chips" id="cardP"></div>
+    <div class="src" id="cardSrc"></div>
+  </div>
+  <div class="f">
+    <div class="top"><label for="emi">EMI plan rate</label><output id="emiO"></output></div>
+    <input type="range" id="emi" min="0" max="30" step="0.1" value="17.5">
+    <div class="chips" id="emiP"></div>
+    <div class="src" id="emiSrc"></div>
+  </div>
+  <div class="f">
+    <div class="top"><label for="fee">Processing fee</label><output id="feeO"></output></div>
+    <select id="fee">
+      <option value="flexi">1% of amount, capped at ₹2,000 (SBI Card Flexipay)</option>
+      <option value="pct2">2% of amount (ICICI personal loan, upper bound)</option>
+      <option value="flat6500">Flat ₹6,500 (HDFC personal loan, upper bound)</option>
+      <option value="zero">No fee (promotional waiver)</option>
+    </select>
+    <div class="src">18% GST is added to the fee.</div>
+  </div>
+  <div class="f">
+    <div class="top"><label for="pay">If you keep revolving, you pay</label></div>
+    <select id="pay">
+      <option value="same">The same each month as the EMI plan</option>
+      <option value="min">Only the minimum due (5% of outstanding)</option>
+    </select>
+    <div class="src">Comparing at the same monthly payment isolates the rate difference.</div>
+  </div>
+  <div class="tog">
+    <label><input type="checkbox" id="gstCard" checked> 18% GST on card interest</label>
+    <label><input type="checkbox" id="gstEmi" checked> 18% GST on EMI interest (card EMI; switch off for a personal loan)</label>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi card"><span>Revolving on the card</span><b id="kCard"></b><small id="kCardS"></small></div>
+  <div class="kpi emi"><span>EMI plan</span><b id="kEmi"></b><small id="kEmiS"></small></div>
+  <div class="kpi save" id="kSaveBox"><span id="kSaveL">You save with the EMI plan</span><b id="kSave"></b><small id="kSaveS"></small></div>
+  <div class="kpi"><span>Monthly payment</span><b id="kPay"></b><small id="kPayS"></small></div>
+</div>
+
+<div class="two">
+  <div class="panel">
+    <h3>Balance left to pay, month by month</h3>
+    <svg id="bal_c" viewBox="0 0 560 262" role="img" aria-label="Outstanding balance over time for each option"></svg>
+    <p class="cap" id="balCap"></p>
+  </div>
+  <div class="panel">
+    <h3>Break-even points</h3>
+    <ul class="be" id="be"></ul>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:1rem">
+  <h3>Where the money goes</h3>
+  <svg id="cost_c" viewBox="0 0 640 120" role="img" aria-label="Total cost split into interest, GST and fees"></svg>
+</div>
+
+<p class="takeaway"><b>Takeaway:</b> on a ₹1.5 lakh balance over 12 months, every preset saves roughly ₹29,000–47,000 compared with revolving at the same monthly payment. The break-even EMI rate (44–50%) sits above every published EMI rate here (9.75–24%). The cases to flag before a user converts are small balances with a flat fee (below about ₹25,000 for a ₹6,500 fee) and balances they would clear within a month or two anyway.</p>
+
+<h2>Savings by tenure</h2>
+<p class="cap">Same balance, rates and fee as above. The highlighted row is the tenure you selected.</p>
+<div class="tw"><table class="u" id="tenT"></table></div>
+<button class="dl" id="csv" type="button">Download month-by-month schedule (CSV)</button>
+
+<h2>Public rates used</h2>
+<p class="cap">Each preset uses the bank's published rate or the midpoint of its published range. Rates checked on 2 Dec 2026, and banks revise them. Your rate depends on your card variant, credit score and offer.</p>
+<div class="tw"><table class="u" id="rateT"></table></div>
+
+<div class="first">
+<details class="more" open>
+  <summary>Assumptions</summary>
+  <div><ul class="plain">
+    <li><b>No new spending.</b> The balance is a one-off and nothing new goes on the card. In reality, revolving also removes the interest-free period on new purchases, so the card cost here is a lower bound.</li>
+    <li><b>Monthly interest.</b> Card interest = balance × APR ÷ 12 each month. Banks compute it daily from the transaction date, which comes to about the same.</li>
+    <li><b>GST at 18%</b> on card interest, on card-EMI interest and on all processing fees. Personal-loan interest is GST-exempt, so switch that box off when comparing a personal loan.</li>
+    <li><b>EMI</b> uses the standard reducing-balance formula: EMI = P·r·(1+r)ⁿ ÷ ((1+r)ⁿ − 1), with r = annual rate ÷ 12. The fee is paid upfront and isn't financed.</li>
+    <li><b>Same-payment comparison.</b> The revolving path pays the EMI plan's average monthly outflow until the balance is cleared. “Minimum due” pays 5% of the outstanding amount (SBI Card MITC), with a ₹500 floor that I added so the schedule ends.</li>
+    <li><b>Excluded:</b> late fees, over-limit charges, foreclosure charges, stamp duty, rewards lost or earned, and the time value of money (no discounting).</li>
+    <li>“Typical balance” is a slider, not a measured average, because I found no public figure for the average revolving balance in India.</li>
+  </ul></div>
+</details>
+<details class="more">
+  <summary>How the break-even points are computed</summary>
+  <div>
+<pre class="code">fee payback    = (fee + GST) ÷ (first-month card interest − first-month EMI interest), incl. GST
+break-even rate = the EMI rate at which total EMI cost = total revolving cost   (bisection, 0–60%)
+break-even bal  = the smallest balance at which the EMI plan saves money          (bisection, ₹1k–₹10L)</pre>
+    <p>All three are recomputed from the current inputs. The page doesn't call any server, and every number can be checked from the CSV.</p>
+  </div>
+</details>
+<details class="more">
+  <summary>What I'd add with BillCut's data</summary>
+  <div><ul class="plain">
+    <li>Real APR and fee distributions by issuer and card variant, in place of published ranges.</li>
+    <li>How long users actually take to clear a revolving balance. That sets the true “do nothing” baseline, which is the biggest driver of savings.</li>
+    <li>A flag in the conversion flow when the model shows little or negative saving (small balance with a flat fee, or a balance about to be cleared).</li>
+  </ul></div>
+</details>
+</div>
+
+<footer>
+  <p>Illustrative model on public bank rates. Not BillCut's data, rates or product, and not financial advice.</p>
+  <p>Jai Wadhwa · <a href="mailto:jai.w8a@gmail.com">jai.w8a@gmail.com</a> · <a href="https://www.linkedin.com/in/jai-wadhwa-8a0b631ba">LinkedIn</a></p>
+</footer>
+</main>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function el(tag, attrs, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const TEN = [6, 9, 12, 18, 24, 36];
+const GST = 0.18;
+const inr = v => '₹' + Math.round(v).toLocaleString('en-IN');
+const inrK = v => v >= 100000 ? '₹' + (v / 100000).toFixed(v % 100000 ? 1 : 0) + 'L' : '₹' + Math.round(v / 1000) + 'k';
+
+// ---------- public rates (checked 2 Dec 2026) ----------
+const CARD = [
+  {k:'HDFC Bank', apr:45.0, src:'HDFC Bank credit card MITC (v2.3, Oct 2024): 3.75% a month, 45% a year, on most variants from 1 Aug 2024.', url:'https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/mitc-1-64.pdf'},
+  {k:'ICICI Bank', apr:45.0, src:'ICICI Bank website: 3.75% a month, 45% a year.', url:'https://www.icici.bank.in/personal-banking/blogs/card/credit-card/interest-rates'},
+  {k:'SBI Card', apr:40.2, src:'SBI Card MITC: up to 3.35% a month, 40.2% a year, on unsecured cards.', url:'https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/english-mitc.pdf'}
+];
+const EMI = [
+  {k:'Flexipay, score >780', rate:12.4, range:'9.75–15.00%', fee:'flexi', gst:true, bank:'SBI Card Flexipay (card EMI)', src:'SBI Card Flexipay T&C (June 2026): 9.75–15.00% a year for bureau score above 780; fee 1% or ₹2,000, whichever is less.', url:'https://www.sbicard.com/sbi-card-en/assets/docs/pdf/tnc/flexipay-emi-low-roi-tnc-15june26to14Jul26.pdf'},
+  {k:'Flexipay, score 701–780', rate:17.5, range:'16.00–19.00%', fee:'flexi', gst:true, bank:'SBI Card Flexipay (card EMI)', src:'SBI Card Flexipay T&C (June 2026): 16.00–19.00% a year for bureau score 701–780.', url:'https://www.sbicard.com/sbi-card-en/assets/docs/pdf/tnc/flexipay-emi-low-roi-tnc-15june26to14Jul26.pdf'},
+  {k:'Flexipay, score ≤700', rate:22.5, range:'21.00–24.00%', fee:'flexi', gst:true, bank:'SBI Card Flexipay (card EMI)', src:'SBI Card Flexipay T&C (June 2026): 21.00–24.00% a year for bureau score of 700 or below.', url:'https://www.sbicard.com/sbi-card-en/assets/docs/pdf/tnc/flexipay-emi-low-roi-tnc-15june26to14Jul26.pdf'},
+  {k:'ICICI personal loan', rate:13.5, range:'10.85–16.15%', fee:'pct2', gst:false, bank:'ICICI Bank personal loan', src:'ICICI Bank personal loan rates page: 10.85–16.15% a year; fee up to 2% + taxes.', url:'https://www.icici.bank.in/personal-banking/loans/personal-loan/personal-loan-interest-rates'},
+  {k:'HDFC personal loan', rate:17.1, range:'10.25–24.00%', fee:'flat6500', gst:false, bank:'HDFC Bank personal loan', src:'HDFC Bank personal loan page: 10.25–24.00% a year (fixed); fee up to ₹6,500 + GST.', url:'https://www.hdfc.bank.in/personal-loan'}
+];
+const S = {card:0, emi:1};
+
+// ---------- model ----------
+function feeAmt(kind, B){
+  if (kind === 'flexi') return Math.min(0.01 * B, 2000);
+  if (kind === 'pct2') return 0.02 * B;
+  if (kind === 'flat6500') return 6500;
+  return 0;
+}
+function emiPlan(B, rate, n, gstOn, feeKind){
+  const r = rate / 1200, emi = r === 0 ? B / n : B * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  let bal = B, int = 0, gst = 0; const rows = [];
+  for (let m = 1; m <= n; m++){
+    const i = bal * r, g = gstOn ? i * GST : 0, prin = emi - i;
+    bal = Math.max(0, bal - prin); int += i; gst += g;
+    rows.push({m, pay:emi + g, int:i, gst:g, bal});
+  }
+  const fee = feeAmt(feeKind, B), feeG = fee * GST;
+  return {emi, rows, int, gst, fee, feeG, cost:int + gst + fee + feeG, avgPay:(emi * n + gst) / n, months:n};
+}
+function revolve(B, apr, gstOn, mode, P){
+  const r = apr / 1200; let bal = B, int = 0, gst = 0, m = 0; const rows = [];
+  while (bal > 0.5 && m < 600){
+    m++;
+    const i = bal * r, g = gstOn ? i * GST : 0;
+    const due = bal + i + g;
+    let pay = mode === 'min' ? Math.max(0.05 * due, 500) : P;
+    pay = Math.min(pay, due);
+    if (mode !== 'min' && pay <= i + g + 0.01){ return {never:true, rows, int, gst, cost:Infinity, months:Infinity, perMonthInt:i + g}; }
+    bal = due - pay; int += i; gst += g;
+    rows.push({m, pay, int:i, gst:g, bal});
+  }
+  return {never:bal > 0.5, rows, int, gst, cost:int + gst, months:m};
+}
+function compare(B, apr, rate, n, o){
+  const e = emiPlan(B, rate, n, o.gstEmi, o.fee);
+  const c = revolve(B, apr, o.gstCard, o.pay, e.avgPay);
+  return {e, c, save:c.cost - e.cost};
+}
+function bisect(f, lo, hi){
+  // f(lo) > 0, f(hi) < 0 expected
+  if (f(lo) <= 0) return null; if (f(hi) > 0) return Infinity;
+  for (let k = 0; k < 50; k++){ const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+// ---------- UI ----------
+function opts(){ return {gstCard:$('gstCard').checked, gstEmi:$('gstEmi').checked, fee:$('fee').value, pay:$('pay').value}; }
+function chips(box, list, cur, pick){
+  box.innerHTML = '';
+  list.forEach((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.k; b.setAttribute('aria-pressed', String(i === cur)); b.onclick = () => pick(i); box.appendChild(b); });
+}
+function pickCard(i){ S.card = i; $('apr').value = CARD[i].apr; render(); }
+function pickEmi(i){ S.emi = i; const x = EMI[i]; $('emi').value = x.rate; $('fee').value = x.fee; $('gstEmi').checked = x.gst; render(); }
+function syncChips(){
+  const a = +$('apr').value, e = +$('emi').value;
+  if (S.card != null && Math.abs(CARD[S.card].apr - a) > 0.05) S.card = null;
+  if (S.emi != null && Math.abs(EMI[S.emi].rate - e) > 0.05) S.emi = null;
+  chips($('cardP'), CARD, S.card, pickCard); chips($('emiP'), EMI, S.emi, pickEmi);
+  const cs = S.card == null ? 'Custom rate.' : CARD[S.card].src;
+  const es = S.emi == null ? 'Custom rate.' : EMI[S.emi].src + ' Preset = midpoint of range.';
+  $('cardSrc').textContent = cs; $('emiSrc').textContent = es;
+}
+
+function render(){
+  syncChips();
+  const B = +$('bal').value, n = TEN[+$('ten').value], apr = +$('apr').value, rate = +$('emi').value, o = opts();
+  $('balO').textContent = inr(B); $('tenO').textContent = n + ' months'; $('aprO').textContent = apr.toFixed(1) + '% a year'; $('emiO').textContent = rate.toFixed(1) + '% a year';
+  const f = feeAmt(o.fee, B); $('feeO').textContent = inr(f * (1 + GST));
+  const {e, c, save} = compare(B, apr, rate, n, o);
+  // KPIs
+  $('kCard').textContent = c.never ? 'never clears' : inr(c.cost);
+  $('kCardS').textContent = c.never ? 'payment below monthly interest' : 'interest + GST over ' + c.months + ' months';
+  $('kEmi').textContent = inr(e.cost);
+  $('kEmiS').textContent = 'interest ' + inr(e.int) + ' + GST ' + inr(e.gst + e.feeG) + ' + fee ' + inr(e.fee);
+  const box = $('kSaveBox');
+  if (save >= 0 || c.never){ box.classList.remove('neg'); $('kSaveL').textContent = 'You save with the EMI plan'; $('kSave').textContent = c.never ? 'all of it' : inr(save); $('kSaveS').textContent = c.never ? 'revolving never clears' : Math.round(save / c.cost * 100) + '% of the revolving cost'; }
+  else { box.classList.add('neg'); $('kSaveL').textContent = 'The EMI plan costs more'; $('kSave').textContent = inr(-save); $('kSaveS').textContent = 'stay on the card or pay it off'; }
+  $('kPay').textContent = inr(e.avgPay);
+  $('kPayS').textContent = o.pay === 'min' ? 'EMI plan; the minimum due starts at ' + inr(c.rows[0] ? c.rows[0].pay : 0) : 'EMI incl. GST, the same on both paths';
+  drawBal(B, e, c, o); drawCost(e, c); breakEven(B, apr, rate, n, o, e); tenTable(B, apr, rate, n, o);
+  window.__last = {B, n, apr, rate, o, e, c};
+}
+
+function drawBal(B, e, c, o){
+  const svg = $('bal_c'); svg.innerHTML = '';
+  const W = svg.clientWidth && svg.clientWidth < 440 ? 380 : 560; svg.setAttribute('viewBox', '0 0 ' + W + ' 262');
+  const L = 46, R = W - 12, T = 12, Bt = 206;
+  const cm = c.never ? 60 : c.months, xm = Math.min(60, Math.max(e.months, cm));
+  const tick = [5000,10000,25000,50000,100000,250000][[5000,10000,25000,50000,100000,250000].findIndex(t => B * 1.02 / t <= 4)] || 250000;
+  const ymax = Math.ceil(B * 1.02 / tick) * tick, X = m => L + m / xm * (R - L), Y = v => Bt - v / ymax * (Bt - T);
+  for (let v = 0; v <= ymax + 1; v += tick){ el('line', {x1:L, x2:R, y1:Y(v), y2:Y(v), stroke:'var(--grid)'}, svg); el('text', {x:L - 6, y:Y(v) + 4, 'text-anchor':'end'}, svg, inrK(v)); }
+  const step = xm <= 12 ? 3 : xm <= 24 ? 6 : 12;
+  for (let m = 0; m <= xm; m += step) el('text', {x:X(m), y:Bt + 15, 'text-anchor':'middle'}, svg, m);
+  el('text', {x:(L + R) / 2, y:Bt + 30, 'text-anchor':'middle'}, svg, 'months');
+  const path = (rows, col, dash) => {
+    const pts = [[X(0), Y(B)]].concat(rows.filter(r => r.m <= xm).map(r => [X(r.m), Y(r.bal)]));
+    el('polyline', {points:pts.map(p => p.join(',')).join(' '), fill:'none', stroke:col, 'stroke-width':2.2, 'stroke-dasharray':dash || ''}, svg);
+  };
+  path(c.rows, 'var(--card)', o.pay === 'min' ? '5 3' : ''); path(e.rows, 'var(--emi)');
+  const lg = el('g', {transform:'translate(' + L + ',' + (Bt + 44) + ')'}, svg);
+  el('line', {x1:0, x2:16, y1:-4, y2:-4, stroke:'var(--emi)', 'stroke-width':2.2}, lg); el('text', {x:21, y:0}, lg, 'EMI plan');
+  el('line', {x1:90, x2:106, y1:-4, y2:-4, stroke:'var(--card)', 'stroke-width':2.2, 'stroke-dasharray':o.pay === 'min' ? '5 3' : ''}, lg); el('text', {x:111, y:0}, lg, o.pay === 'min' ? 'Card, minimum due only' : 'Card, same payment');
+  $('balCap').textContent = c.never ? 'At this payment the card balance never falls: the monthly interest is larger than the payment.'
+    : (c.months > 60 ? 'Chart shows the first 60 months. ' : '') + 'The EMI plan clears in ' + e.months + ' months; the card takes ' + c.months + ' months' + (c.months >= 12 ? ' (' + (c.months / 12).toFixed(1) + ' years)' : '') + '.';
+}
+
+function drawCost(e, c){
+  const svg = $('cost_c'); svg.innerHTML = '';
+  const W0 = svg.clientWidth || 640, W = W0 < 440 ? 380 : Math.min(900, Math.round(W0)); svg.setAttribute('viewBox', '0 0 ' + W + ' 120');
+  const wide = W !== 380, L = wide ? 90 : 84, R = W - 70;
+  const mx = Math.max(c.never ? 0 : c.cost, e.cost) || 1, X = v => L + v / mx * (R - L);
+  const rows = [['Card', c.never ? null : [[c.int, 'var(--card)', 'interest'], [c.gst, 'var(--card2)', 'GST']]],
+                ['EMI plan', [[e.int, 'var(--emi)', 'interest'], [e.gst + e.feeG, 'var(--emi2)', 'GST'], [e.fee, 'var(--ink-2)', 'fee']]]];
+  rows.forEach(([lab, parts], i) => {
+    const y = 10 + i * 34; el('text', {x:0, y:y + 14, class:'dk'}, svg, lab);
+    if (!parts){ el('text', {x:L, y:y + 14}, svg, 'never clears at this payment'); return; }
+    let x = 0; parts.forEach(([v, col]) => { if (v > 0) el('rect', {x:X(x), y:y, width:Math.max(0.5, X(x + v) - X(x)), height:20, fill:col}, svg); x += v; });
+    el('text', {x:X(x) + 6, y:y + 14, class:'dk'}, svg, inr(x));
+  });
+  const lg = el('g', {transform:'translate(' + L + ',96)'}, svg);
+  [['var(--card)', 'card interest'], ['var(--card2)', 'GST'], ['var(--emi)', 'EMI interest'], ['var(--emi2)', 'GST'], ['var(--ink-2)', 'fee']].forEach(([col, t], i) => {
+    const xx = wide ? i * 92 : (i % 3) * 92, yy = wide ? 0 : Math.floor(i / 3) * 14;
+    el('rect', {x:xx, y:yy - 9, width:10, height:10, fill:col}, lg); el('text', {x:xx + 14, y:yy}, lg, t);
+  });
+  if (!wide) svg.setAttribute('viewBox', '0 0 ' + W + ' 128');
+}
+
+function breakEven(B, apr, rate, n, o, e){
+  const items = [];
+  const cardM = B * apr / 1200 * (o.gstCard ? 1 + GST : 1), emiM = B * rate / 1200 * (o.gstEmi ? 1 + GST : 1), feeT = e.fee + e.feeG;
+  if (feeT === 0) items.push(['No fee', 'With no processing fee, the lower rate saves money from the first month.']);
+  else if (cardM <= emiM) items.push(['Never', 'The EMI rate is no lower than the card rate, so the fee is never paid back.']);
+  else { const m = feeT / (cardM - emiM); items.push([m < 1 ? Math.round(m * 30) + ' days' : m.toFixed(1) + ' months', 'Fee payback: the ' + inr(feeT) + ' fee and GST are covered by lower interest after this long. If you would clear the card sooner anyway, don’t convert.']); }
+  const fr = bisect(x => compare(B, apr, x, n, o).save, 0, 60);
+  items.push([fr == null ? 'None' : fr === Infinity ? 'Above 60%' : fr.toFixed(1) + '%', fr == null ? 'Even a 0% EMI plan costs more here, because of the fee.' : 'Break-even EMI rate: at this balance and tenure, any EMI rate below this still saves money compared with revolving at ' + apr.toFixed(1) + '%.']);
+  const fb = bisect(x => -compare(x, apr, rate, n, o).save, 1000, 1000000);
+  items.push([fb == null ? 'Any balance' : fb === Infinity ? 'Over ₹10L' : inr(Math.ceil(fb / 500) * 500), fb == null ? 'The EMI plan saves money at every balance from ₹1,000 up.' : 'Break-even balance: below this, the fee outweighs the interest saved.' + (o.fee === 'flat6500' ? ' Flat fees make small balances a poor fit.' : '')]);
+  $('be').innerHTML = items.map(([b, s]) => '<li><b>' + b + '</b><span>' + s + '</span></li>').join('');
+}
+
+function tenTable(B, apr, rate, n, o){
+  let h = '<thead><tr><th>Tenure</th><th>Monthly payment</th><th>EMI plan cost</th><th>Card cost' + (o.pay === 'min' ? ' (minimum due)' : ' (same payment)') + '</th><th>Saving</th><th>Months on card</th><th>Break-even EMI rate</th></tr></thead><tbody>';
+  TEN.forEach(t => {
+    const {e, c, save} = compare(B, apr, rate, t, o);
+    const fr = bisect(x => compare(B, apr, x, t, o).save, 0, 60);
+    h += '<tr' + (t === n ? ' class="hi"' : '') + '><td>' + t + ' months</td><td>' + inr(e.avgPay) + '</td><td>' + inr(e.cost) + '</td><td>' + (c.never ? 'never clears' : inr(c.cost)) + '</td><td>' + (c.never ? '—' : (save < 0 ? '−' : '') + inr(Math.abs(save))) + '</td><td>' + (c.never ? '—' : c.months) + '</td><td>' + (fr == null ? 'none' : fr === Infinity ? '>60%' : fr.toFixed(1) + '%') + '</td></tr>';
+  });
+  $('tenT').innerHTML = h + '</tbody>';
+}
+
+function rateTable(){
+  let h = '<thead><tr><th>Bank / product</th><th>Type</th><th>Published rate (a year)</th><th>Preset used</th><th>Fee</th><th>Source</th></tr></thead><tbody>';
+  CARD.forEach(x => h += '<tr><td>' + x.k + ' credit card</td><td class="l">Card interest</td><td>' + x.apr.toFixed(1) + '%</td><td>' + x.apr.toFixed(1) + '%</td><td>—</td><td class="l"><a href="' + x.url + '">' + x.src.split(':')[0] + '</a></td></tr>');
+  EMI.forEach(x => h += '<tr><td>' + x.bank + (x.k.indexOf('Flexipay') === 0 ? ', ' + x.k.replace('Flexipay, ', '') : '') + '</td><td class="l">' + (x.gst ? 'Card EMI' : 'Personal loan') + '</td><td>' + x.range + '</td><td>' + x.rate.toFixed(1) + '%</td><td class="l">' + ({flexi:'1%, max ₹2,000', pct2:'up to 2%', flat6500:'up to ₹6,500'}[x.fee]) + ' + GST</td><td class="l"><a href="' + x.url + '">' + x.src.split(':')[0] + '</a></td></tr>');
+  $('rateT').innerHTML = h + '</tbody>';
+}
+
+function csv(){
+  const L = window.__last; if (!L) return;
+  const lines = ['# EMI savings model - public rates, illustrative. Not BillCut data.',
+    '# balance,' + L.B + ',tenure,' + L.n + ',card_apr,' + L.apr + ',emi_rate,' + L.rate + ',fee,' + L.e.fee.toFixed(2) + ',fee_gst,' + L.e.feeG.toFixed(2),
+    'month,emi_payment,emi_interest,emi_gst,emi_balance,card_payment,card_interest,card_gst,card_balance'];
+  const N = Math.max(L.e.rows.length, L.c.rows.length);
+  for (let i = 0; i < N; i++){
+    const a = L.e.rows[i], b = L.c.rows[i], f = v => v == null ? '' : v.toFixed(2);
+    lines.push([i + 1, f(a && a.pay), f(a && a.int), f(a && a.gst), f(a && a.bal), f(b && b.pay), f(b && b.int), f(b && b.gst), f(b && b.bal)].join(','));
+  }
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = 'emi-vs-revolving-schedule.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+(function init(){
+  ['bal','ten','apr','emi'].forEach(id => $(id).addEventListener('input', render));
+  ['fee','pay','gstCard','gstEmi'].forEach(id => $(id).addEventListener('change', render));
+  $('csv').onclick = csv;
+  rateTable(); pickEmi(1);
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(render, 150); });
+})();
+</script>
+</body>
+</html>
